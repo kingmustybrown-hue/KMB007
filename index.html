@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectionWatch — Real-time Results Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink-900: #0D1117;
+    --ink-800: #161B22;
+    --ink-700: #21262D;
+    --ink-600: #30363D;
+    --ink-400: #6E7681;
+    --ink-200: #C9D1D9;
+    --ink-100: #E6EDF3;
+    --ink-50:  #F0F6FC;
+
+    --accent:      #2563EB;
+    --accent-light: #EFF6FF;
+    --accent-mid:  #3B82F6;
+    --accent-glow: rgba(37,99,235,0.15);
+
+    --green:  #16A34A;
+    --green-bg: #F0FDF4;
+    --amber:  #D97706;
+    --amber-bg: #FFFBEB;
+    --red:    #DC2626;
+    --red-bg: #FEF2F2;
+    --blue:   #0EA5E9;
+    --blue-bg: #F0F9FF;
+
+    --surface:  #FFFFFF;
+    --bg:       #F8FAFC;
+    --border:   #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.06);
+
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 14px;
+    --r-xl: 20px;
+
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+
+    --nav-h: 64px;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink-900);
+    line-height: 1.6;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NAVBAR ─────────────────────────────── */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: var(--nav-h);
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 0;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ink-900);
+    text-decoration: none;
+    margin-right: auto;
+  }
+  .nav-logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: var(--r-sm);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    margin-right: 20px;
+  }
+  .nav-links a {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--r-sm);
+    color: var(--ink-400);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color .15s, background .15s;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--ink-900);
+    background: var(--ink-50);
+  }
+  .nav-links a.active { color: var(--accent); }
+  .nav-icon { width: 15px; height: 15px; opacity: 0.7; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px;
+    background: var(--red-bg);
+    border: 1px solid #FECACA;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--red);
+    letter-spacing: 0.03em;
+    margin-right: 16px;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+  .btn-primary {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--r-sm);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, transform .1s, box-shadow .15s;
+    box-shadow: 0 1px 3px rgba(37,99,235,0.35);
+  }
+  .btn-primary:hover { background: #1D4ED8; box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ── HERO BANNER ────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #0D1117 0%, #161B22 50%, #0D1117 100%);
+    padding: 48px 24px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 20% 50%, rgba(37,99,235,0.2) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 60% at 80% 30%, rgba(14,165,233,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 40px;
+    position: relative;
+  }
+  .hero-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-mid);
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 600;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 10px;
+    letter-spacing: -0.02em;
+  }
+  .hero-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 400;
+  }
+  .hero-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+  }
+  .hero-meta span { display: flex; align-items: center; gap: 4px; }
+
+  /* ── STAT CARDS ─────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--r-lg);
+    padding: 16px 18px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    transition: background .2s, border-color .2s;
+  }
+  .stat-card:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.3);
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: white;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-top: 4px;
+  }
+  .stat-delta {
+    font-size: 11px;
+    color: var(--green);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+
+  /* ── MAIN LAYOUT ────────────────────────── */
+  .main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* ── SIDEBAR ────────────────────────────── */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-900);
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-body { padding: 16px 18px; }
+
+  /* Filter form */
+  .filter-group { margin-bottom: 14px; }
+  .filter-group:last-child { margin-bottom: 0; }
+  .filter-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-400);
+    margin-bottom: 6px;
+  }
+  .filter-select, .filter-input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: 400 13px var(--font);
+    color: var(--ink-900);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    -webkit-appearance: none;
+  }
+  .filter-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%236E7681' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; cursor: pointer; }
+  .filter-select:focus, .filter-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .filter-input::placeholder { color: var(--ink-200); }
+  .filter-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .btn-apply {
+    padding: 9px 12px;
+    background: var(--accent);
+    color: white; border: none;
+    border-radius: var(--r-sm);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-apply:hover { background: #1D4ED8; }
+  .btn-clear {
+    padding: 9px 12px;
+    background: transparent;
+    color: var(--ink-400);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .btn-clear:hover { background: var(--bg); color: var(--ink-900); }
+
+  /* Legend */
+  .legend-list { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-900); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-count { margin-left: auto; font: 500 12px var(--mono); color: var(--ink-400); }
+
+  /* Quick actions */
+  .action-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: background .15s, color .15s;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-900);
+    margin-bottom: 8px;
+    text-decoration: none;
+  }
+  .action-btn:last-child { margin-bottom: 0; }
+  .action-btn:hover { background: var(--bg); border-color: var(--border-strong); }
+  .action-btn svg { color: var(--ink-400); }
+
+  /* ── MAIN PANEL ─────────────────────────── */
+  .panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Map container */
+  .map-card { overflow: hidden; }
+  .map-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .map-toolbar-title { font-size: 13px; font-weight: 600; margin-right: auto; }
+  .map-zoom-btns { display: flex; gap: 4px; }
+  .map-zoom-btn {
+    width: 30px; height: 30px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 300;
+    color: var(--ink-400);
+    transition: background .15s;
+  }
+  .map-zoom-btn:hover { background: var(--border); color: var(--ink-900); }
+  .map-placeholder {
+    height: 380px;
+    background: #EFF6FF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.5;
+  }
+  .map-center-content { position: relative; text-align: center; }
+  .map-icon {
+    width: 56px; height: 56px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    box-shadow: var(--shadow-md);
+  }
+  .map-label { font-size: 14px; font-weight: 500; color: var(--ink-400); }
+  .map-sublabel { font-size: 12px; color: var(--ink-200); margin-top: 4px; }
+
+  /* Inline map pins */
+  .map-pin {
+    position: absolute;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    padding: 0;
+    z-index: 10;
+  }
+  .map-pin:hover { transform: scale(1.3); z-index: 15; }
+  .map-pin:focus { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 15; }
+  .map-pin.active { transform: scale(1.4); border-color: var(--ink-900); z-index: 20; box-shadow: 0 0 0 4px var(--accent-glow); }
+
+  /* Detail panel */
+  .detail-panel { padding: 16px 18px; border-top: 1px solid var(--border); background: var(--bg); min-height: 100px; }
+  .detail-empty {
+    text-align: center;
+    padding: 20px;
+    color: var(--ink-400);
+    font-size: 13px;
+  }
+  .detail-empty-icon { font-size: 24px; margin-bottom: 6px; opacity: 0.4; }
+
+  .detail-content { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; }
+  .detail-info h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-info p { font-size: 12px; color: var(--ink-400); }
+  .detail-stats { display: flex; gap: 20px; margin-top: 12px; }
+  .detail-stat { display: flex; flex-direction: column; }
+  .detail-stat-val { font-size: 18px; font-weight: 600; color: var(--ink-900); }
+  .detail-stat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-400); }
+
+  /* Results table */
+  .table-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-toolbar-title { font-size: 13px; font-weight: 600; }
+  .results-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--ink-400);
+    background: var(--bg);
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+  .table-wrapper { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-400);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th:first-child { padding-left: 18px; }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg); }
+  tbody td {
+    padding: 12px 14px;
+    color: var(--ink-900);
+    vertical-align: middle;
+  }
+  tbody td:first-child { padding-left: 18px; font-weight: 500; }
+  .table-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--ink-400);
+    font-size: 13px;
+  }
+  .table-empty-icon {
+    width: 48px; height: 48px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+  }
+
+  /* Status badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .badge-verified  { background: var(--green-bg); color: var(--green); }
+  .badge-pending   { background: var(--amber-bg); color: var(--amber); }
+  .badge-rejected  { background: var(--red-bg);   color: var(--red); }
+  .badge-flagged   { background: var(--blue-bg);  color: var(--blue); }
+
+  /* Pagination */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+  }
+  .page-info { font-size: 12px; color: var(--ink-400); }
+  .page-btns { display: flex; gap: 4px; }
+  .page-btn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: 500 12px var(--font);
+    color: var(--ink-400);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .page-btn:hover:not(:disabled) { background: var(--bg); color: var(--ink-900); }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── NAV TABS (sub-nav) ──────────────────── */
+  .subnav {
+    display: flex; gap: 2px;
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .subnav a {
+    display: flex; align-items: center; gap: 7px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-400);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    transition: color .15s, border-color .15s;
+  }
+  .subnav a:hover { color: var(--ink-900); }
+  .subnav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .subnav-badge {
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+
+  /* ── FOOTER ──────────────────────────────── */
+  .footer {
+    margin-top: 48px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 32px 24px;
+  }
+  .footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .footer-brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink-900); }
+  .footer-links { display: flex; gap: 20px; }
+  .footer-links a { font-size: 13px; color: var(--ink-400); text-decoration: none; transition: color .15s; }
+  .footer-links a:hover { color: var(--ink-900); }
+  .footer-copy { font-size: 12px; color: var(--ink-200); margin-top: 6px; }
+  .footer-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-400); }
+  .status-dot-green { width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+
+  /* ── RESPONSIVE ──────────────────────────── */
+  .mobile-toggle { display: none; }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .navbar { justify-content: space-between; }
+    .nav-links {
+      display: none;
+      position: absolute;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      flex-direction: column;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .nav-links.show { display: flex; }
+    .mobile-toggle {
+      display: flex;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 6px;
+      cursor: pointer;
+      color: var(--ink-400);
+    }
+    .hero { padding: 32px 16px; }
+    .main { padding: 16px; }
+    .subnav { padding: 0 16px; }
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <a href="#" class="nav-brand" aria-label="ElectionWatch home">
+    <div class="nav-logo" aria-hidden="true">EW</div>
+    <span>ElectionWatch</span>
+  </a>
+
+  <button class="mobile-toggle" id="mobile-toggle" aria-label="Toggle menu">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="17" y2="6"></line><line x1="3" y1="10" x2="17" y2="10"></line><line x1="3" y1="14" x2="17" y2="14"></line></svg>
+  </button>
+
+  <ul class="nav-links" id="nav-links" role="list">
+    <li>
+      <a href="#map" class="active" aria-current="page">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+        Results Map
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 12V7m4 5V5m4 7V3m4 9V1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Statistics
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 13c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Chairmanship
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2a5 5 0 100 10A5 5 0 008 2z" stroke="currentColor" stroke-width="1.2"/><path d="M2 8h12M8 2c-1.5 2-2 4-2 6s.5 4 2 6M8 2c1.5 2 2 4 2 6s-.5 4-2 6" stroke="currentColor" stroke-width="1.2"/></svg>
+        AMAC
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2C5.8 2 4 3.8 4 6c0 3 4 8 4 8s4-5 4-8c0-2.2-1.8-4-4-4z" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.2"/></svg>
+        Agents
+      </a>
+    </li>
+  </ul>
+
+  <div class="live-badge" aria-live="polite">
+    <div class="live-dot" aria-hidden="true"></div>
+    LIVE
+  </div>
+
+  <button class="btn-primary" id="btn-export-top">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M6.5 2v7M4 7l2.5 2.5L9 7M2 10.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Export CSV
+  </button>
+</nav>
+
+<nav class="subnav" aria-label="Section navigation">
+  <a href="#map" class="active">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><rect x="0.5" y="3" width="4" height="9.5" rx="0.5" stroke="currentColor" stroke-width="1.1"/><path d="M4.5 4L8.5 2v9.5L4.5 13V4z" stroke="currentColor" stroke-width="1.1"/><rect x="8.5" y="0.5" width="4" height="9.5" rx="0.5" stroke="currentColor" stroke-width="1.1"/></svg>
+    Results Map
+  </a>
+  <a href="#">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M1.5 10.5V6M4.5 10.5V4M7.5 10.5V2M10.5 10.5V1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+    Voting Statistics
+  </a>
+  <a href="#">Chairmanship Elections</a>
+  <a href="#">
+    AMAC Results
+    <span class="subnav-badge">NEW</span>
+  </a>
+  <a href="#">Agent Locations</a>
+</nav>
+
+<header class="hero" role="banner">
+  <div class="hero-grid">
+    <div>
+      <p class="hero-eyebrow">FCT Local Government Elections 2024</p>
+      <h1>Real-time Election<br>Results Dashboard</h1>
+      <p class="hero-sub">Transparent, verifiable, and live — tracking every polling unit.</p>
+      <div class="hero-meta">
+        <span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6 3.5V6l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Last updated: <span id="time-display">Just now</span>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>Auto-refresh every 30s</span>
+      </div>
+    </div>
+
+    <div class="stat-grid" role="region" aria-label="Summary statistics">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">3,240</div>
+        <div class="stat-label">Total Results</div>
+        <div class="stat-delta" aria-label="Change">+128 today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-verified" style="color: #4ADE80;">1,420</div>
+        <div class="stat-label">Verified</div>
+        <div class="stat-delta">43.8%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-pending" style="color: #FCD34D;">1,810</div>
+        <div class="stat-label">Pending</div>
+        <div class="stat-delta">55.8%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-units">4,028</div>
+        <div class="stat-label">Polling Units</div>
+        <div class="stat-delta" style="color: var(--ink-200);">registered</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="main" id="map" aria-label="Main dashboard content">
+
+  <aside class="sidebar" aria-label="Filters and controls">
+
+    <div class="card" role="search" aria-label="Filter results">
+      <div class="card-header">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 2.5h12M3 7h8M5 11.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          Filters
+        </span>
+        <button class="btn-clear" style="padding: 4px 10px; font-size: 11px;" aria-label="Clear all filters">Clear all</button>
+      </div>
+      <div class="card-body">
+        <div class="filter-group">
+          <label class="filter-label" for="filter-state">State</label>
+          <select class="filter-select" id="filter-state" aria-label="Filter by state">
+            <option value="">All States</option>
+            <option value="fct">FCT (Abuja)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="filter-lga">Local Government Area</label>
+          <select class="filter-select" id="filter-lga" aria-label="Filter by LGA">
+            <option value="">All LGAs</option>
+            <option>AMAC</option>
+            <option>Bwari</option>
+            <option>Gwagwalada</option>
+            <option>Kuje</option>
+            <option>Kwali</option>
+            <option>Abaji</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="filter-ward">Ward / Registration Area</label>
+          <select class="filter-select" id="filter-ward" aria-label="Filter by ward">
+            <option value="">All Wards</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="filter-status">Status</label>
+          <select class="filter-select" id="filter-status" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            <option value="verified">Verified</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+            <option value="flagged">Flagged</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="filter-search">Search Polling Unit</label>
+          <input type="search" class="filter-input" id="filter-search" placeholder="e.g. PU-001, Ward name..." aria-label="Search for a polling unit">
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn-apply" id="filter-apply">Apply Filters</button>
+          <button class="btn-clear" id="filter-reset">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Status Legend
+        </span>
+      </div>
+      <div class="card-body">
+        <ul class="legend-list" role="list" aria-label="Map marker legend">
+          <li class="legend-item">
+            <div class="legend-dot" style="background: #16A34A;" aria-hidden="true"></div>
+            <span>Verified</span>
+            <span class="legend-count" aria-label="1420 verified">1,420</span>
+          </li>
+          <li class="legend-item">
+            <div class="legend-dot" style="background: #D97706;" aria-hidden="true"></div>
+            <span>Pending</span>
+            <span class="legend-count" aria-label="1810 pending">1,810</span>
+          </li>
+          <li class="legend-item">
+            <div class="legend-dot" style="background: #DC2626;" aria-hidden="true"></div>
+            <span>Rejected</span>
+            <span class="legend-count" aria-label="4 rejected">4</span>
+          </li>
+          <li class="legend-item">
+            <div class="legend-dot" style="background: #0EA5E9;" aria-hidden="true"></div>
+            <span>Flagged</span>
+            <span class="legend-count" aria-label="6 flagged">6</span>
+          </li>
+          <li class="legend-item">
+            <div class="legend-dot" style="background: #CBD5E1;" aria-hidden="true"></div>
+            <span>No Result</span>
+            <span class="legend-count">—</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          Quick Actions
+        </span>
+      </div>
+      <div class="card-body">
+        <button class="action-btn" id="btn-refresh" aria-label="Refresh live data">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7A5 5 0 0112 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M10 5l2 2-2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Refresh Data
+        </button>
+        <button class="action-btn" id="btn-export-side" aria-label="Export results as CSV">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v7M5 7l2 2 2-2M2 11h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export CSV
+        </button>
+        <a class="action-btn" href="#" aria-label="View detailed reports">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 10.5V6.5M5 10.5V4M8 10.5V2M11 10.5V1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          View Reports
+        </a>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="panel">
+
+    <div class="card map-card" role="region" aria-label="Election results map">
+      <div class="map-toolbar">
+        <span class="map-toolbar-title">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="display:inline;vertical-align:-2px;margin-right:6px" aria-hidden="true"><rect x="0.5" y="3" width="4" height="9.5" rx="0.5" stroke="currentColor" stroke-width="1.1"/><path d="M4.5 4L8.5 2v9.5L4.5 13V4z" stroke="currentColor" stroke-width="1.1"/><rect x="8.5" y="0.5" width="4" height="9.5" rx="0.5" stroke="currentColor" stroke-width="1.1"/></svg>
+          Live Results Map
+        </span>
+        <div class="map-zoom-btns" role="group" aria-label="Map zoom controls">
+          <button class="map-zoom-btn" aria-label="Zoom in">+</button>
+          <button class="map-zoom-btn" aria-label="Zoom out">−</button>
+          <button class="map-zoom-btn" aria-label="Reset map view" style="font-size: 12px; width: auto; padding: 0 10px;">Reset</button>
+        </div>
+      </div>
+
+      <div class="map-placeholder" role="img" aria-label="Interactive map loading — connect to your data source">
+        <div class="map-bg-grid" aria-hidden="true"></div>
+
+        <button class="map-pin" style="background: #16A34A; top: 30%; left: 25%;" title="PU-001: Verified" data-id="1" aria-label="View details for PU-001"></button>
+        <button class="map-pin" style="background: #D97706; top: 45%; left: 55%;" title="PU-014: Pending" data-id="14" aria-label="View details for PU-014"></button>
+        <button class="map-pin" style="background: #16A34A; top: 60%; left: 40%;" title="PU-008: Verified" data-id="8" aria-label="View details for PU-008"></button>
+        <button class="map-pin" style="background: #DC2626; top: 35%; left: 70%;" title="PU-019: Rejected" data-id="19" aria-label="View details for PU-019"></button>
+        <button class="map-pin" style="background: #0EA5E9; top: 55%; left: 20%;" title="PU-042: Flagged" data-id="42" aria-label="View details for PU-042"></button>
+        <button class="map-pin" style="background: #16A34A; top: 70%; left: 65%;" title="PU-005: Verified" data-id="5" aria-label="View details for PU-005"></button>
+
+        <div class="map-center-content">
+          <div class="map-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </div>
+          <div class="map-label">Geospatial Data Required</div>
+          <div class="map-sublabel">Connect map interface API to render live pins</div>
+        </div>
+      </div>
+
+      <div class="detail-panel">
+        <div class="detail-empty">
+          <div class="detail-empty-icon">🖱️</div>
+          Select a polling unit on the map to view detailed results
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+        <div class="table-toolbar">
+          <span class="table-toolbar-title">Recent Updates</span>
+          <span class="results-count">Showing latest 5 entries</span>
+        </div>
+        <div class="table-wrapper">
+          <table id="results-table">
+            <thead>
+              <tr>
+                <th>Polling Unit</th>
+                <th>LGA</th>
+                <th>Ward</th>
+                <th>Total Votes</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span class="page-info" id="page-info">Showing 1 to 5 of 3,240 results</span>
+          <div class="page-btns">
+            <button class="page-btn" disabled>Previous</button>
+            <button class="page-btn">Next</button>
+          </div>
+        </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">
+        <div class="nav-logo" style="width: 24px; height: 24px; font-size: 11px;">EW</div>
+        ElectionWatch FCT
+      </div>
+      <p class="footer-copy">&copy; 2024 Election Monitoring Initiative. All rights reserved.</p>
+    </div>
+
+    <div class="footer-links">
+      <a href="#">Documentation</a>
+      <a href="#">API Access</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Report an Issue</a>
+    </div>
+
+    <div class="footer-status">
+      <div class="status-dot-green"></div>
+      Systems Operational
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Simple script to make the refresh button feel responsive and update the timestamp
+  document.addEventListener('DOMContentLoaded', () => {
+    const refreshBtn = document.getElementById('btn-refresh');
+    const timeDisplay = document.getElementById('time-display');
+
+    function updateTime() {
+      const now = new Date();
+      timeDisplay.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    refreshBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const originalContent = refreshBtn.innerHTML;
+      refreshBtn.innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="animation: spin 1s linear infinite;"><path d="M2 7A5 5 0 0112 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M10 5l2 2-2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Syncing...
+      `;
+
+      // Simulate network request
+      setTimeout(() => {
+        refreshBtn.innerHTML = originalContent;
+        updateTime();
+      }, 800);
+    });
+
+    // Added simple spin animation for the sync button
+    const style = document.createElement('style');
+    style.innerHTML = `@keyframes spin { 100% { transform: rotate(360deg); } }`;
+    document.head.appendChild(style);
+
+    // Mobile menu toggle
+    const toggle = document.getElementById('mobile-toggle');
+    const navLinks = document.getElementById('nav-links');
+    if (toggle && navLinks) {
+      toggle.addEventListener('click', () => {
+        navLinks.classList.toggle('show');
+      });
+    }
+
+    // Map Interactivity
+    const pins = document.querySelectorAll('.map-pin');
+    const detailPanel = document.querySelector('.detail-panel');
+
+    const puData = [
+      { id: "1", name: "City Center Open Space", code: "PU-001", lga: "AMAC", ward: "Garki", votes: 452, status: "Verified", badge: "verified" },
+      { id: "14", name: "Primary School Area 2", code: "PU-014", lga: "AMAC", ward: "Wuse", votes: 1120, status: "Pending", badge: "pending" },
+      { id: "8", name: "Market Square", code: "PU-008", lga: "Bwari", ward: "Kubwa", votes: 890, status: "Verified", badge: "verified" },
+      { id: "19", name: "Waterboard Office", code: "PU-019", lga: "Kuje", ward: "Rubochi", votes: 325, status: "Rejected", badge: "rejected" },
+      { id: "42", name: "Town Hall", code: "PU-042", lga: "Gwagwalada", ward: "Central", votes: "---", status: "Flagged", badge: "flagged" },
+      { id: "5", name: "Community Hall", code: "PU-005", lga: "Kwali", ward: "Kwali South", votes: 612, status: "Verified", badge: "verified" }
+    ];
+
+    const tableBody = document.getElementById('table-body');
+    const resultsCount = document.querySelector('.results-count');
+    const pageInfo = document.getElementById('page-info');
+
+    function renderTable(data) {
+      tableBody.innerHTML = '';
+      if (data.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="5" class="table-empty"><div class="table-empty-icon">🔍</div>No results found matching your filters.</td></tr>';
+        resultsCount.textContent = '0 results';
+        pageInfo.textContent = 'Showing 0 results';
+        return;
+      }
+
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.classList.add('data-row');
+        tr.innerHTML = `
+          <td>${item.code} (${item.name})</td>
+          <td>${item.lga}</td>
+          <td>${item.ward}</td>
+          <td>${item.votes}</td>
+          <td><span class="badge badge-${item.badge}"><div class="badge-dot"></div> ${item.status}</span></td>
+        `;
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', () => {
+          const pin = document.querySelector(`.map-pin[data-id="${item.id}"]`);
+          if (pin) pin.click();
+          window.scrollTo({ top: document.getElementById('map').offsetTop - 80, behavior: 'smooth' });
+        });
+        tableBody.appendChild(tr);
+      });
+      resultsCount.textContent = `Showing ${data.length} results`;
+      pageInfo.textContent = `Showing ${data.length} of ${data.length} results`;
+    }
+
+    function updatePins(filteredData) {
+      const activeIds = filteredData.map(item => item.id);
+      pins.forEach(pin => {
+        const id = pin.getAttribute('data-id');
+        if (activeIds.includes(id)) {
+          pin.style.display = 'block';
+        } else {
+          pin.style.display = 'none';
+        }
+      });
+    }
+
+    function showDetail(id) {
+      const data = puData.find(item => item.id === id);
+      if (data) {
+        detailPanel.innerHTML = `
+          <div class="detail-content">
+            <div class="detail-info">
+              <p style="color: var(--accent); font-weight: 600; margin-bottom: 2px;">${data.code}</p>
+              <h3>${data.name}</h3>
+              <p>${data.ward} Ward, ${data.lga} LGA</p>
+              <div class="detail-stats">
+                <div class="detail-stat">
+                  <span class="detail-stat-val">${data.votes}</span>
+                  <span class="detail-stat-lbl">Total Votes</span>
+                </div>
+                <div class="detail-stat">
+                  <span class="detail-stat-val">12</span>
+                  <span class="detail-stat-lbl">Agents Present</span>
+                </div>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <span class="badge badge-${data.badge}" style="margin-bottom: 12px;">
+                <div class="badge-dot"></div> ${data.status}
+              </span>
+              <br>
+              <button class="btn-primary" style="font-size: 11px; padding: 4px 10px;">View Full Report</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    pins.forEach(pin => {
+      pin.addEventListener('click', () => {
+        pins.forEach(p => p.classList.remove('active'));
+        pin.classList.add('active');
+        showDetail(pin.getAttribute('data-id'));
+      });
+    });
+
+    // Filtering logic
+    const filterLga = document.getElementById('filter-lga');
+    const filterWard = document.getElementById('filter-ward');
+    const filterStatus = document.getElementById('filter-status');
+    const filterSearch = document.getElementById('filter-search');
+    const btnApply = document.getElementById('filter-apply');
+    const btnReset = document.getElementById('filter-reset');
+    const btnClearTop = document.querySelector('.card-header .btn-clear');
+
+    function updateWardOptions() {
+      const lga = filterLga.value;
+      const wards = [...new Set(puData.filter(item => !lga || item.lga === lga).map(item => item.ward))];
+
+      filterWard.innerHTML = '<option value="">All Wards</option>';
+      wards.sort().forEach(ward => {
+        const opt = document.createElement('option');
+        opt.value = ward;
+        opt.textContent = ward;
+        filterWard.appendChild(opt);
+      });
+    }
+
+    filterLga.addEventListener('change', updateWardOptions);
+
+    function applyFilters() {
+      const lga = filterLga.value;
+      const ward = filterWard.value;
+      const status = filterStatus.value.toLowerCase();
+      const search = filterSearch.value.toLowerCase();
+
+      const filtered = puData.filter(item => {
+        const matchLga = !lga || item.lga === lga;
+        const matchWard = !ward || item.ward === ward;
+        const matchStatus = !status || item.status.toLowerCase() === status;
+        const matchSearch = !search ||
+                           item.name.toLowerCase().includes(search) ||
+                           item.code.toLowerCase().includes(search) ||
+                           item.ward.toLowerCase().includes(search);
+        return matchLga && matchStatus && matchSearch;
+      });
+
+      renderTable(filtered);
+      updatePins(filtered);
+    }
+
+    function resetFilters() {
+      filterLga.value = '';
+      updateWardOptions();
+      filterStatus.value = '';
+      filterSearch.value = '';
+      applyFilters();
+    }
+
+    btnApply.addEventListener('click', applyFilters);
+    btnReset.addEventListener('click', resetFilters);
+    if (btnClearTop) btnClearTop.addEventListener('click', resetFilters);
+
+    function exportCSV() {
+      const headers = ['Polling Unit', 'LGA', 'Ward', 'Total Votes', 'Status'];
+      const rows = puData.map(item => [
+        `${item.code} (${item.name})`,
+        item.lga,
+        item.ward,
+        item.votes,
+        item.status
+      ]);
+
+      const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", "election_results_fct_2024.csv");
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    document.getElementById('btn-export-top').addEventListener('click', exportCSV);
+    document.getElementById('btn-export-side').addEventListener('click', exportCSV);
+
+    // Initial render
+    renderTable(puData);
+    updateWardOptions();
+  });
+</script>
+
+</body>
+</html>
